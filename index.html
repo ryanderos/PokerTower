@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PokerTower - Card Puzzle Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: white;
+        }
+
+        .game-container {
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 2.5em;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            font-size: 1.2em;
+        }
+
+        .score, .combo, .level {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px 20px;
+            border-radius: 10px;
+        }
+
+        .game-board {
+            display: grid;
+            grid-template-columns: repeat(7, 60px);
+            grid-template-rows: repeat(10, 80px);
+            gap: 5px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .cell {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9em;
+            transition: all 0.3s;
+        }
+
+        .card {
+            background: white;
+            color: black;
+            border-radius: 5px;
+            padding: 5px;
+            font-weight: bold;
+            text-align: center;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+        }
+
+        .card.red {
+            color: #dc3545;
+        }
+
+        .card.black {
+            color: #000;
+        }
+
+        .card.joker {
+            background: linear-gradient(135deg, #FFD700, #FFA500);
+            color: white;
+        }
+
+        .next-card {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .next-card-display {
+            display: inline-block;
+            background: white;
+            color: black;
+            padding: 20px;
+            border-radius: 10px;
+            font-size: 1.5em;
+            font-weight: bold;
+            min-width: 80px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            background: #28a745;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #218838;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .game-over {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            z-index: 1000;
+        }
+
+        .game-over.show {
+            display: block;
+        }
+
+        .combo-message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3em;
+            font-weight: bold;
+            color: #FFD700;
+            text-shadow: 0 0 20px #FFD700;
+            animation: comboAnim 1s ease-out;
+            pointer-events: none;
+            display: none;
+        }
+
+        @keyframes comboAnim {
+            0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+            50% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(1); opacity: 0; }
+        }
+
+        .instructions {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            font-size: 0.9em;
+        }
+
+        .highlight {
+            animation: pulse 0.5s;
+        }
+
+        @keyframes pulse {
+            0%, 100% { background: rgba(255, 255, 255, 0.05); }
+            50% { background: rgba(255, 215, 0, 0.3); }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1>🎴 PokerTower 🎴</h1>
+        
+        <div class="game-info">
+            <div class="score">Score: <span id="score">0</span></div>
+            <div class="combo">Combo: x<span id="combo">1</span></div>
+            <div class="level">Niveau: <span id="level">1</span></div>
+        </div>
+
+        <div class="next-card">
+            Prochaine carte: <span class="next-card-display" id="nextCard">♠A</span>
+        </div>
+
+        <div class="game-board" id="gameBoard"></div>
+
+        <div class="controls">
+            <button onclick="moveLeft()">⬅ Gauche</button>
+            <button onclick="dropCard()">⬇ Poser</button>
+            <button onclick="moveRight()">➡ Droite</button>
+        </div>
+
+        <div class="instructions">
+            <strong>🎯 Comment jouer:</strong><br>
+            • Placez les cartes pour former des combinaisons de poker horizontales<br>
+            • <strong>Paire</strong> (100pts) | <strong>Brelan</strong> (300pts) | <strong>Suite</strong> (500pts)<br>
+            • <strong>Couleur</strong> (700pts) | <strong>Full</strong> (1000pts) | <strong>Carré</strong> (2000pts)<br>
+            • Les combos multiplient votre score! | Les Jokers remplacent n'importe quelle carte<br>
+            • Touches: ⬅️ ➡️ pour déplacer, ⬇️ ou Espace pour poser
+        </div>
+
+        <div class="game-over" id="gameOver">
+            <h2>Game Over!</h2>
+            <p style="font-size: 2em; margin: 20px 0;">Score Final: <span id="finalScore">0</span></p>
+            <button onclick="restartGame()" style="background: #dc3545;">🔄 Rejouer</button>
+        </div>
+
+        <div class="combo-message" id="comboMessage"></div>
+    </div>
+
+    <script>
+        const ROWS = 10;
+        const COLS = 7;
+        const SUITS = ['♠', '♥', '♦', '♣'];
+        const VALUES = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+        
+        let board = [];
+        let currentCard = null;
+        let nextCard = null;
+        let currentCol = 3;
+        let score = 0;
+        let combo = 1;
+        let level = 1;
+        let gameActive = true;
+
+        // Initialisation
+        function init() {
+            createBoard();
+            nextCard = generateCard();
+            spawnNewCard();
+            updateDisplay();
+            document.addEventListener('keydown', handleKeyPress);
+        }
+
+        function createBoard() {
+            const boardElement = document.getElementById('gameBoard');
+            boardElement.innerHTML = '';
+            board = Array(ROWS).fill().map(() => Array(COLS).fill(null));
+            
+            for (let i = 0; i < ROWS * COLS; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                cell.id = `cell-${Math.floor(i / COLS)}-${i % COLS}`;
+                boardElement.appendChild(cell);
+            }
+        }
+
+        function generateCard() {
+            if (Math.random() < 0.05) { // 5% chance de Joker
+                return { value: 'JOKER', suit: '🃏', isJoker: true };
+            }
+            const suit = SUITS[Math.floor(Math.random() * SUITS.length)];
+            const value = VALUES[Math.floor(Math.random() * VALUES.length)];
+            return { value, suit };
+        }
+
+        function spawnNewCard() {
+            if (!gameActive) return;
+            
+            currentCard = nextCard;
+            nextCard = generateCard();
+            currentCol = 3;
+            
+            if (board[0][currentCol] !== null) {
+                endGame();
+                return;
+            }
+            
+            updateDisplay();
+        }
+
+        function moveLeft() {
+            if (!gameActive) return;
+            if (currentCol > 0) {
+                currentCol--;
+                updateDisplay();
+            }
+        }
+
+        function moveRight() {
+            if (!gameActive) return;
+            if (currentCol < COLS - 1) {
+                currentCol++;
+                updateDisplay();
+            }
+        }
+
+        function dropCard() {
+            if (!gameActive || !currentCard) return;
+            
+            let row = 0;
+            while (row < ROWS - 1 && board[row + 1][currentCol] === null) {
+                row++;
+            }
+            
+            board[row][currentCol] = currentCard;
+            currentCard = null;
+            
+            updateDisplay();
+            
+            setTimeout(() => {
+                checkCombinations();
+                spawnNewCard();
+            }, 100);
+        }
+
+        function checkCombinations() {
+            let foundCombo = false;
+            
+            for (let row = 0; row < ROWS; row++) {
+                const cards = board[row].filter(c => c !== null);
+                if (cards.length >= 2) {
+                    const comboResult = evaluatePokerHand(board[row], row);
+                    if (comboResult.found) {
+                        foundCombo = true;
+                    }
+                }
+            }
+            
+            if (!foundCombo) {
+                combo = 1;
+            }
+        }
+
+        function evaluatePokerHand(row, rowIndex) {
+            const cards = row.filter(c => c !== null);
+            if (cards.length < 2) return { found: false };
+            
+            // Vérifier carré
+            if (cards.length >= 4) {
+                const valueCounts = {};
+                cards.forEach(c => {
+                    const val = c.isJoker ? 'JOKER' : c.value;
+                    valueCounts[val] = (valueCounts[val] || 0) + 1;
+                });
+                
+                for (let val in valueCounts) {
+                    if (valueCounts[val] >= 4 || (valueCounts[val] >= 3 && valueCounts['JOKER'])) {
+                        clearRow(rowIndex, 'CARRÉ! 🎉', 2000);
+                        return { found: true };
+                    }
+                }
+            }
+            
+            // Vérifier brelan
+            if (cards.length >= 3) {
+                const valueCounts = {};
+                cards.forEach(c => {
+                    const val = c.isJoker ? 'JOKER' : c.value;
+                    valueCounts[val] = (valueCounts[val] || 0) + 1;
+                });
+                
+                for (let val in valueCounts) {
+                    if (valueCounts[val] >= 3 || (valueCounts[val] >= 2 && valueCounts['JOKER'])) {
+                        clearRow(rowIndex, 'BRELAN! 🎊', 300);
+                        return { found: true };
+                    }
+                }
+            }
+            
+            // Vérifier paire
+            const valueCounts = {};
+            cards.forEach(c => {
+                const val = c.isJoker ? 'JOKER' : c.value;
+                valueCounts[val] = (valueCounts[val] || 0) + 1;
+            });
+            
+            for (let val in valueCounts) {
+                if (valueCounts[val] >= 2 || valueCounts['JOKER']) {
+                    clearRow(rowIndex, 'PAIRE! ✨', 100);
+                    return { found: true };
+                }
+            }
+            
+            return { found: false };
+        }
+
+        function clearRow(rowIndex, message, points) {
+            for (let col = 0; col < COLS; col++) {
+                if (board[rowIndex][col]) {
+                    const cell = document.getElementById(`cell-${rowIndex}-${col}`);
+                    cell.classList.add('highlight');
+                }
+            }
+            
+            setTimeout(() => {
+                board[rowIndex] = Array(COLS).fill(null);
+                score += points * combo;
+                combo++;
+                showComboMessage(message);
+                updateDisplay();
+                applyGravity();
+            }, 500);
+        }
+
+        function applyGravity() {
+            for (let col = 0; col < COLS; col++) {
+                let emptyRow = ROWS - 1;
+                for (let row = ROWS - 1; row >= 0; row--) {
+                    if (board[row][col] !== null) {
+                        if (row !== emptyRow) {
+                            board[emptyRow][col] = board[row][col];
+                            board[row][col] = null;
+                        }
+                        emptyRow--;
+                    }
+                }
+            }
+            updateDisplay();
+        }
+
+        function showComboMessage(message) {
+            const msgElement = document.getElementById('comboMessage');
+            msgElement.textContent = message + ' x' + combo;
+            msgElement.style.display = 'block';
+            setTimeout(() => {
+                msgElement.style.display = 'none';
+            }, 1000);
+        }
+
+        function updateDisplay() {
+            // Mettre à jour le plateau
+            for (let row = 0; row < ROWS; row++) {
+                for (let col = 0; col < COLS; col++) {
+                    const cell = document.getElementById(`cell-${row}-${col}`);
+                    cell.innerHTML = '';
+                    cell.classList.remove('highlight');
+                    
+                    if (board[row][col]) {
+                        const card = board[row][col];
+                        const cardDiv = document.createElement('div');
+                        cardDiv.className = 'card';
+                        
+                        if (card.isJoker) {
+                            cardDiv.className += ' joker';
+                            cardDiv.textContent = card.suit;
+                        } else {
+                            cardDiv.className += (card.suit === '♥' || card.suit === '♦') ? ' red' : ' black';
+                            cardDiv.textContent = card.suit + card.value;
+                        }
+                        cell.appendChild(cardDiv);
+                    }
+                    
+                    // Afficher la carte en cours
+                    if (currentCard && col === currentCol && row === 0) {
+                        const cardDiv = document.createElement('div');
+                        cardDiv.className = 'card';
+                        cardDiv.style.opacity = '0.7';
+                        
+                        if (currentCard.isJoker) {
+                            cardDiv.className += ' joker';
+                            cardDiv.textContent = currentCard.suit;
+                        } else {
+                            cardDiv.className += (currentCard.suit === '♥' || currentCard.suit === '♦') ? ' red' : ' black';
+                            cardDiv.textContent = currentCard.suit + currentCard.value;
+                        }
+                        cell.appendChild(cardDiv);
+                    }
+                }
+            }
+            
+            // Mettre à jour les infos
+            document.getElementById('score').textContent = score;
+            document.getElementById('combo').textContent = combo;
+            document.getElementById('level').textContent = level;
+            
+            const nextCardDisplay = document.getElementById('nextCard');
+            if (nextCard.isJoker) {
+                nextCardDisplay.textContent = nextCard.suit;
+                nextCardDisplay.style.background = 'linear-gradient(135deg, #FFD700, #FFA500)';
+            } else {
+                nextCardDisplay.textContent = nextCard.suit + nextCard.value;
+                nextCardDisplay.style.color = (nextCard.suit === '♥' || nextCard.suit === '♦') ? '#dc3545' : '#000';
+                nextCardDisplay.style.background = 'white';
+            }
+        }
+
+        function handleKeyPress(e) {
+            if (!gameActive) return;
+            
+            switch(e.key) {
+                case 'ArrowLeft':
+                    moveLeft();
+                    break;
+                case 'ArrowRight':
+                    moveRight();
+                    break;
+                case 'ArrowDown':
+                case ' ':
+                    e.preventDefault();
+                    dropCard();
+                    break;
+            }
+        }
+
+        function endGame() {
+            gameActive = false;
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('gameOver').classList.add('show');
+        }
+
+        function restartGame() {
+            gameActive = true;
+            score = 0;
+            combo = 1;
+            level = 1;
+            currentCard = null;
+            document.getElementById('gameOver').classList.remove('show');
+            init();
+        }
+
+        // Démarrer le jeu
+        init();
+    </script>
+</body>
+</html>
